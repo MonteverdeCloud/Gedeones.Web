@@ -1,24 +1,20 @@
 // ============================================================
 //  DATOS DEL SITIO — Turno de Oración · Camp. Monteverde
-//  Edita solo este archivo para cambiar nombres, fecha o versículos
+//  Edita solo este archivo para cambiar nombres u horarios
 // ============================================================
 
 const DATA = {
     // Sube este número cada vez que cambies datos (para verificar en el footer)
-    version: "1.0.0",
+    version: "1.1.0",
 
-    // Próximo lunes = Brian. Desde aquí rota: Gabriel, Freddy, Roger, Minor Díaz...
-    // Debe ser un LUNES en formato YYYY-MM-DD
-    fechaInicio: "2026-10-26",
-
-    // Lista de nombres en orden de rotación
-    nombres: ["Brian", "Gabriel", "Freddy", "Roger", "Minor Díaz"],
+    // Orden asignado a las semanas 1–4 de cada mes; la semana 5 requiere coordinación
+    nombres: ["Gabriel", "Freddy", "Roger", "Brian"],
 
     // Hora de la reunión (formato 24h)
     hora: "19:00",
     horaTexto: "7:00 pm",
 
-    // Nombre del grupo (aparece en el mensaje copiado)
+    // Nombre del grupo (aparece en la imagen y el recordatorio de oración)
     grupo: "Camp. Monteverde",
 
     // Versículos: se muestra uno al azar en cada visita

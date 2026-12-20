@@ -282,6 +282,76 @@
             flex-shrink: 0;
         }
 
+        .acciones-turnos {
+            display: grid;
+            grid-template-columns: 1fr;
+        }
+
+        .acciones-turnos .btn-ios {
+            padding: 14px 12px;
+            font-size: 14px;
+        }
+
+        .btn-secundario-ios {
+            color: var(--gideon-teal);
+            background: var(--card-bg);
+            box-shadow: var(--shadow);
+        }
+
+        .lista-turnos {
+            list-style: none;
+            text-align: left;
+            margin: 0 0 22px;
+            padding: 0;
+        }
+
+        .lista-turnos li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 13px 0;
+            border-bottom: 1px solid var(--separator);
+        }
+
+        .lista-turnos li:last-child {
+            border-bottom: 0;
+        }
+
+        .turno-numero {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 30px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(40, 115, 133, 0.12);
+            color: var(--gideon-teal);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .turno-detalle {
+            min-width: 0;
+        }
+
+        .turno-fecha {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            margin-bottom: 3px;
+        }
+
+        .turno-persona {
+            font-size: 16px;
+            font-weight: 650;
+            color: var(--text);
+            overflow-wrap: anywhere;
+        }
+
+        .turno-persona.sin-responsable {
+            color: var(--ios-orange);
+        }
+
         /* ===== Versículo ===== */
         .card-versiculo {
             padding: 22px 22px 20px;
@@ -522,9 +592,9 @@
                 <i class="fa-regular fa-calendar"></i> <span id="fecha-principal"></span>
             </div>
             <div class="nombre-grande" id="nombre-principal">—</div>
-            <button class="btn-ios btn-primario" id="btn-copiar">
-                <i class="fa-regular fa-copy"></i>
-                <span id="btn-copiar-texto">Copiar mensaje para recordar la oración</span>
+            <button class="btn-ios btn-primario" id="btn-compartir-recordatorio">
+                <i class="fa-solid fa-share-nodes"></i>
+                <span id="btn-compartir-recordatorio-texto">Compartir recordatorio de oración</span>
             </button>
         </section>
 
@@ -538,6 +608,12 @@
                 <div class="nombre-medio" id="nombre-siguiente">—</div>
             </div>
             <i class="fa-solid fa-chevron-right icono-chevron"></i>
+        </section>
+
+        <section class="acciones-turnos" aria-label="Opciones de turnos">
+            <button class="btn-ios btn-secundario-ios" id="btn-ver-orden">
+                <i class="fa-solid fa-list-ol"></i> Ver orden semanal
+            </button>
         </section>
 
         <!-- Versículo -->
@@ -576,6 +652,19 @@
         </div>
     </div>
 
+    <!-- Modal del orden semanal -->
+    <div class="modal-overlay" id="modal-orden" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-orden">
+            <div class="icono"><i class="fa-solid fa-calendar-week"></i></div>
+            <h2 id="titulo-orden">Orden de oración</h2>
+            <p id="subtitulo-orden"></p>
+            <ol class="lista-turnos" id="lista-turnos"></ol>
+            <div class="acciones">
+                <button class="btn-secundario" id="btn-cerrar-orden">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Datos -->
     <script src="data.js"></script>
 
@@ -604,35 +693,45 @@
         }
 
         function formatearFecha(fecha) {
-            const opciones = { day: "numeric", month: "long", year: "numeric" };
+            const opciones = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
             return fecha.toLocaleDateString("es-ES", opciones);
         }
 
-        function calcularIndice(lunes) {
-            const inicio = new Date(DATA.fechaInicio + "T00:00:00");
-            const msPorSemana = 7 * 24 * 60 * 60 * 1000;
-            const diffMs = lunes.getTime() - inicio.getTime();
-            const semanas = Math.floor(diffMs / msPorSemana);
-            const total = DATA.nombres.length;
-            return ((semanas % total) + total) % total;
+        function obtenerTurno(lunes) {
+            const semanaDelMes = Math.floor((lunes.getDate() - 1) / 7);
+            return DATA.nombres[semanaDelMes] || null;
+        }
+
+        function obtenerLunesDelMes(fecha) {
+            const lunes = [];
+            const cursor = new Date(fecha.getFullYear(), fecha.getMonth(), 1);
+            while (cursor.getDay() !== 1) {
+                cursor.setDate(cursor.getDate() + 1);
+            }
+            while (cursor.getMonth() === fecha.getMonth()) {
+                lunes.push(new Date(cursor));
+                cursor.setDate(cursor.getDate() + 7);
+            }
+            return lunes;
+        }
+
+        function textoTurno(nombre) {
+            return nombre || "Coordinar persona para dirigir la oración";
         }
 
         const lunesActual = proximoLunes();
         const lunesSiguiente = new Date(lunesActual);
         lunesSiguiente.setDate(lunesSiguiente.getDate() + 7);
 
-        const idxActual = calcularIndice(lunesActual);
-        const idxSiguiente = (idxActual + 1) % DATA.nombres.length;
-
-        const nombreActual = DATA.nombres[idxActual];
-        const nombreSiguiente = DATA.nombres[idxSiguiente];
+        const nombreActual = obtenerTurno(lunesActual);
+        const nombreSiguiente = obtenerTurno(lunesSiguiente);
 
         document.getElementById("hora-principal").textContent = DATA.horaTexto;
         document.getElementById("hora-siguiente").textContent = DATA.horaTexto;
         document.getElementById("fecha-principal").textContent = formatearFecha(lunesActual);
         document.getElementById("fecha-siguiente").textContent = formatearFecha(lunesSiguiente);
-        document.getElementById("nombre-principal").textContent = nombreActual;
-        document.getElementById("nombre-siguiente").textContent = nombreSiguiente;
+        document.getElementById("nombre-principal").textContent = textoTurno(nombreActual);
+        document.getElementById("nombre-siguiente").textContent = textoTurno(nombreSiguiente);
 
         // Versión visible en footer
         document.getElementById("version").textContent = DATA.version || "—";
@@ -642,37 +741,251 @@
         document.getElementById("versiculo-texto").textContent = v.texto;
         document.getElementById("versiculo-ref").textContent = `— ${v.ref}`;
 
-        // ---------- Botón copiar ----------
-        const btnCopiar = document.getElementById("btn-copiar");
-        const btnCopiarTexto = document.getElementById("btn-copiar-texto");
+        // ---------- Compartir imagen de turnos ----------
+        const btnCompartirRecordatorio = document.getElementById("btn-compartir-recordatorio");
+        const btnCompartirRecordatorioTexto = document.getElementById("btn-compartir-recordatorio-texto");
 
-        const mensaje = `Hola ${nombreActual} 👋, te recuerdo que este lunes ${formatearFecha(lunesActual)} a las ${DATA.horaTexto} te corresponde dirigir la oración en la reunión del ${DATA.grupo}. ¡Gracias por tu servicio! 🙏`;
+        // ---------- Orden semanal ----------
+        const modalOrden = document.getElementById("modal-orden");
+        const listaTurnos = document.getElementById("lista-turnos");
+        const btnVerOrden = document.getElementById("btn-ver-orden");
 
-        btnCopiar.addEventListener("click", async () => {
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(mensaje);
+        function renderizarOrden() {
+            const lunesDelMes = obtenerLunesDelMes(lunesActual);
+            const tituloMes = lunesActual.toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+            document.getElementById("subtitulo-orden").textContent = `Turnos de ${tituloMes} · ${DATA.horaTexto}`;
+            listaTurnos.replaceChildren();
+
+            lunesDelMes.forEach((lunes, indice) => {
+                const nombre = obtenerTurno(lunes);
+                const item = document.createElement("li");
+                const numero = document.createElement("span");
+                numero.className = "turno-numero";
+                numero.textContent = String(indice + 1);
+
+                const detalle = document.createElement("div");
+                detalle.className = "turno-detalle";
+                const fecha = document.createElement("div");
+                fecha.className = "turno-fecha";
+                fecha.textContent = formatearFecha(lunes);
+                const persona = document.createElement("div");
+                persona.className = `turno-persona${nombre ? "" : " sin-responsable"}`;
+                persona.textContent = textoTurno(nombre);
+
+                detalle.append(fecha, persona);
+                item.append(numero, detalle);
+                listaTurnos.appendChild(item);
+            });
+        }
+
+        function abrirOrden() {
+            renderizarOrden();
+            modalOrden.classList.add("activo");
+            modalOrden.setAttribute("aria-hidden", "false");
+        }
+
+        function cerrarOrden() {
+            modalOrden.classList.remove("activo");
+            modalOrden.setAttribute("aria-hidden", "true");
+        }
+
+        btnVerOrden.addEventListener("click", abrirOrden);
+        document.getElementById("btn-cerrar-orden").addEventListener("click", cerrarOrden);
+        modalOrden.addEventListener("click", (evento) => {
+            if (evento.target === modalOrden) cerrarOrden();
+        });
+
+        // ---------- Imagen para compartir ----------
+        function trazarRectanguloRedondeado(contexto, x, y, ancho, alto, radio) {
+            contexto.beginPath();
+            contexto.moveTo(x + radio, y);
+            contexto.lineTo(x + ancho - radio, y);
+            contexto.quadraticCurveTo(x + ancho, y, x + ancho, y + radio);
+            contexto.lineTo(x + ancho, y + alto - radio);
+            contexto.quadraticCurveTo(x + ancho, y + alto, x + ancho - radio, y + alto);
+            contexto.lineTo(x + radio, y + alto);
+            contexto.quadraticCurveTo(x, y + alto, x, y + alto - radio);
+            contexto.lineTo(x, y + radio);
+            contexto.quadraticCurveTo(x, y, x + radio, y);
+            contexto.closePath();
+        }
+
+        function dibujarTarjeta(contexto, x, y, ancho, alto) {
+            contexto.save();
+            contexto.shadowColor = "rgba(0, 0, 0, 0.3)";
+            contexto.shadowBlur = 24;
+            contexto.shadowOffsetY = 8;
+            trazarRectanguloRedondeado(contexto, x, y, ancho, alto, 38);
+            contexto.fillStyle = "#1C2326";
+            contexto.fill();
+            contexto.shadowColor = "transparent";
+            contexto.strokeStyle = "rgba(255, 255, 255, 0.06)";
+            contexto.lineWidth = 2;
+            contexto.stroke();
+            contexto.restore();
+        }
+
+        function dibujarTextoAjustado(contexto, texto, x, y, maxAncho, altoLinea, alineacion) {
+            const palabras = texto.split(" ");
+            let linea = "";
+            let posicionY = y;
+            const alineacionOriginal = contexto.textAlign;
+            contexto.textAlign = alineacion || "left";
+            palabras.forEach((palabra) => {
+                const candidata = linea ? `${linea} ${palabra}` : palabra;
+                if (linea && contexto.measureText(candidata).width > maxAncho) {
+                    contexto.fillText(linea, x, posicionY);
+                    linea = palabra;
+                    posicionY += altoLinea;
                 } else {
-                    const ta = document.createElement("textarea");
-                    ta.value = mensaje;
-                    ta.style.position = "fixed";
-                    ta.style.opacity = "0";
-                    document.body.appendChild(ta);
-                    ta.select();
-                    document.execCommand("copy");
-                    document.body.removeChild(ta);
+                    linea = candidata;
                 }
-                btnCopiar.classList.add("copiado");
-                btnCopiarTexto.textContent = "¡Mensaje copiado!";
-                setTimeout(() => {
-                    btnCopiar.classList.remove("copiado");
-                    btnCopiarTexto.textContent = "Copiar mensaje para recordar la oración";
-                }, 2200);
-            } catch (err) {
-                btnCopiarTexto.textContent = "No se pudo copiar";
-                setTimeout(() => {
-                    btnCopiarTexto.textContent = "Copiar mensaje para recordar la oración";
-                }, 2200);
+            });
+            if (linea) contexto.fillText(linea, x, posicionY);
+            contexto.textAlign = alineacionOriginal;
+            return posicionY + altoLinea;
+        }
+
+        function crearImagenTurnos() {
+            const canvas = document.createElement("canvas");
+            canvas.width = 1080;
+            canvas.height = 1320;
+            const contexto = canvas.getContext("2d");
+            if (!contexto) throw new Error("No se pudo preparar la imagen.");
+
+            contexto.fillStyle = "#101416";
+            contexto.fillRect(0, 0, canvas.width, canvas.height);
+
+            contexto.textAlign = "center";
+            contexto.fillStyle = "#F2F5F6";
+            contexto.font = "600 38px Arial, sans-serif";
+            contexto.fillText("PRÓXIMOS TURNOS", 540, 78);
+
+            const cardX = 64;
+            const cardWidth = 952;
+            const principalY = 130;
+            const principalHeight = nombreActual ? 360 : 410;
+            dibujarTarjeta(contexto, cardX, principalY, cardWidth, principalHeight);
+            contexto.save();
+            trazarRectanguloRedondeado(contexto, cardX, principalY, cardWidth, principalHeight, 38);
+            contexto.clip();
+            const acento = contexto.createLinearGradient(cardX, 0, cardX + cardWidth, 0);
+            acento.addColorStop(0, "#287385");
+            acento.addColorStop(1, "#BD8C60");
+            contexto.fillStyle = acento;
+            contexto.fillRect(cardX, principalY, cardWidth, 10);
+            contexto.restore();
+
+            trazarRectanguloRedondeado(contexto, 195, 176, 690, 58, 29);
+            contexto.fillStyle = "rgba(40, 115, 133, 0.28)";
+            contexto.fill();
+            contexto.fillStyle = "#9DDEE8";
+            contexto.font = "700 25px Arial, sans-serif";
+            contexto.textAlign = "center";
+            contexto.fillText(`ESTE LUNES · ${DATA.horaTexto.toUpperCase()}`, 540, 213);
+
+            contexto.fillStyle = "#B8C0C4";
+            contexto.font = "400 28px Arial, sans-serif";
+            contexto.fillText(formatearFecha(lunesActual), 540, 286);
+
+            contexto.fillStyle = "#F5F7F8";
+            contexto.font = nombreActual ? "700 76px Arial, sans-serif" : "700 48px Arial, sans-serif";
+            dibujarTextoAjustado(
+                contexto,
+                textoTurno(nombreActual),
+                540,
+                370,
+                840,
+                nombreActual ? 88 : 62,
+                "center"
+            );
+
+            const siguienteY = principalY + principalHeight + 24;
+            dibujarTarjeta(contexto, cardX, siguienteY, cardWidth, 250);
+            contexto.textAlign = "left";
+            contexto.fillStyle = "#D8A777";
+            contexto.font = "700 25px Arial, sans-serif";
+            contexto.fillText(`SIGUIENTE LUNES · ${DATA.horaTexto.toUpperCase()}`, 108, siguienteY + 58);
+            contexto.fillStyle = "#B8C0C4";
+            contexto.font = "400 25px Arial, sans-serif";
+            contexto.fillText(formatearFecha(lunesSiguiente), 108, siguienteY + 108);
+            contexto.fillStyle = "#F5F7F8";
+            contexto.font = nombreSiguiente ? "700 44px Arial, sans-serif" : "700 34px Arial, sans-serif";
+            dibujarTextoAjustado(
+                contexto,
+                textoTurno(nombreSiguiente),
+                108,
+                siguienteY + 171,
+                810,
+                nombreSiguiente ? 52 : 42,
+                "left"
+            );
+            contexto.fillStyle = "#7F8A8F";
+            contexto.font = "400 58px Arial, sans-serif";
+            contexto.textAlign = "right";
+            contexto.fillText("›", 967, siguienteY + 148);
+
+            const versiculoY = siguienteY + 274;
+            dibujarTarjeta(contexto, cardX, versiculoY, cardWidth, 390);
+            contexto.textAlign = "left";
+            contexto.fillStyle = "#D8A777";
+            contexto.font = "700 24px Arial, sans-serif";
+            contexto.fillText("VERSÍCULO DEL DÍA", 108, versiculoY + 52);
+            contexto.fillStyle = "#E0E5E7";
+            contexto.font = "400 29px Arial, sans-serif";
+            const citaFin = dibujarTextoAjustado(
+                contexto,
+                `“${v.texto}”`,
+                108,
+                versiculoY + 108,
+                860,
+                40,
+                "left"
+            );
+            contexto.fillStyle = "#9DDEE8";
+            contexto.font = "600 24px Arial, sans-serif";
+            contexto.textAlign = "right";
+            contexto.fillText(`— ${v.ref}`, 968, Math.min(versiculoY + 350, citaFin + 12));
+
+            contexto.textAlign = "center";
+            return new Promise((resolve, reject) => {
+                canvas.toBlob((blob) => {
+                    if (blob) resolve(blob);
+                    else reject(new Error("No se pudo generar la imagen."));
+                }, "image/png");
+            });
+        }
+
+        btnCompartirRecordatorio.addEventListener("click", async (evento) => {
+            const boton = evento.currentTarget;
+            const textoOriginal = btnCompartirRecordatorioTexto.textContent;
+            btnCompartirRecordatorioTexto.textContent = "Preparando imagen…";
+            boton.disabled = true;
+            try {
+                const imagen = await crearImagenTurnos();
+                const archivo = new File([imagen], "turnos-oracion-monteverde.png", { type: "image/png" });
+                if (navigator.share && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+                    await navigator.share({
+                        files: [archivo],
+                        title: "Turnos de oración · Camp. Monteverde",
+                        text: "Próximos turnos de oración"
+                    });
+                } else {
+                    const enlace = document.createElement("a");
+                    enlace.href = URL.createObjectURL(imagen);
+                    enlace.download = archivo.name;
+                    enlace.click();
+                    setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+                    alert("La imagen se descargó. Ya puedes compartirla desde tu dispositivo.");
+                }
+            } catch (error) {
+                if (error.name !== "AbortError") {
+                    console.error("No se pudo compartir la imagen de turnos.", error);
+                    alert("No se pudo generar o compartir la imagen. Inténtalo de nuevo.");
+                }
+            } finally {
+                btnCompartirRecordatorioTexto.textContent = textoOriginal;
+                boton.disabled = false;
             }
         });
 

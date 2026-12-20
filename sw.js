@@ -2,7 +2,7 @@
 // Estrategia:
 //   - data.js  → network-first (red primero, caché si falla)
 //   - resto    → cache-first con fallback a red
-const CACHE_NAME = "turnos-oracion-v1"; // ← súbelo en cada release
+const CACHE_NAME = "turnos-oracion-v3"; // ← súbelo en cada release
 
 const ARCHIVOS_ESTATICOS = [
     "./",
